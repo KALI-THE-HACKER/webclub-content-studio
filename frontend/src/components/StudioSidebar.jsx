@@ -2,6 +2,7 @@ import {
   BookOpen,
   Feather,
   FolderKanban,
+  MessageSquareText,
   Palette,
   Sparkles,
   X,
@@ -11,6 +12,7 @@ import { cn } from '../lib/utils'
 const NAV_ITEMS = [
   { id: 'studio', label: 'Studio', href: '#studio', icon: Feather },
   { id: 'composer', label: 'New Article', href: '#new-blog', icon: Sparkles },
+  { id: 'whatsapp-spam', label: 'WhatsApp Spam', href: '#whatsapp-spam', icon: MessageSquareText },
   { id: 'styles', label: 'Visual Styles', href: '#visual-styles', icon: Palette },
   { id: 'projects', label: 'Library', href: '#projects', icon: FolderKanban },
 ]

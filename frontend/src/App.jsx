@@ -14,6 +14,7 @@ import {
 import { ArticleCanvas } from './components/ArticleCanvas'
 import { BriefForm } from './components/BriefForm'
 import { ProjectsLibrary } from './components/ProjectsLibrary'
+import { SpamMaker } from './components/SpamMaker'
 import { StudioSidebar } from './components/StudioSidebar'
 import { Badge } from './components/ui/Badge'
 import { Button } from './components/ui/Button'
@@ -659,6 +660,9 @@ export function App() {
             isLoading={isLoading}
             generationStage={generationStage}
           />
+
+          {/* WebClub NITK WhatsApp Spam & Poster Prompt Maker */}
+          <SpamMaker />
 
           {/* Saved Stories Library */}
           <ProjectsLibrary
