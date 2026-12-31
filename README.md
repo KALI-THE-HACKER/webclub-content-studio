@@ -178,6 +178,31 @@ VITE_API_URL=http://localhost:8000
 
 ---
 
+## Running with Docker
+
+Build and run both the FastAPI backend and the Nginx-served React frontend with a single command:
+
+1. Configure environment variables in `backend/.env` (copy from `backend/.env.example`):
+
+   ```bash
+   cp backend/.env.example backend/.env
+   ```
+
+2. Start the stack:
+
+   ```bash
+   docker compose up --build
+   ```
+
+- **Frontend (with Nginx reverse proxy)**: `http://localhost:5173`
+- **Backend API**: `http://localhost:8000` (Swagger UI at `http://localhost:8000/docs`)
+- Generated illustrations persist in the `generated_images` Docker volume.
+- Override ports with `FRONTEND_PORT` / `BACKEND_PORT` if needed.
+
+Stop the containers with `docker compose down` (add `-v` to also clear generated images).
+
+---
+
 ## Useful Frontend Scripts
 
 Run from `frontend/`:
