@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.api.blogs import router as blogs_router
+from app.api.spam import router as spam_router
 
 
 app = FastAPI(title="AI Blog Studio")
@@ -20,8 +21,9 @@ app.mount(
 )
 
 
-# Register blog API routes
+# Register API routes
 app.include_router(blogs_router)
+app.include_router(spam_router)
 
 
 # Allow frontend-backend communication
