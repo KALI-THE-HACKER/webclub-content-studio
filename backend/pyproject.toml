@@ -18,4 +18,4 @@ ignore_missing_imports = true
 check_untyped_defs = true
 warn_unused_ignores = true
 no_implicit_optional = true
-files = ["app/data", "app/services/spam_service.py", "app/api/spam.py", "app/main.py"]
+files = ["app/data", "app/services/spam_service.py", "app/services/file_parser.py", "app/services/blog_service.py", "app/api/spam.py", "app/api/blogs.py", "app/main.py"]

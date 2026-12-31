@@ -36,10 +36,10 @@ jobs:
           pip install -r requirements.txt -r requirements-dev.txt
 
       - name: Lint with Ruff
-        run: ruff check app/data app/services/spam_service.py app/api/spam.py tests/test_spam.py
+        run: ruff check app/data app/services/spam_service.py app/services/file_parser.py app/services/blog_service.py app/api/spam.py app/api/blogs.py tests
 
       - name: Check formatting with Ruff
-        run: ruff format --check app/data app/services/spam_service.py app/api/spam.py tests/test_spam.py
+        run: ruff format --check app/data app/services/spam_service.py app/services/file_parser.py app/services/blog_service.py app/api/spam.py app/api/blogs.py tests
 
       - name: Typecheck with Mypy
         run: mypy

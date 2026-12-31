@@ -54,6 +54,8 @@ export function App() {
 
   // Composer form state
   const [topic, setTopic] = useState('')
+  const [overview, setOverview] = useState('')
+  const [sourceFile, setSourceFile] = useState(null)
   const [tone, setTone] = useState('Professional')
   const [language, setLanguage] = useState('English')
   const [length, setLength] = useState('Medium')
@@ -113,6 +115,8 @@ export function App() {
 
   function handleResetForNew() {
     setTopic('')
+    setOverview('')
+    setSourceFile(null)
     setNotice(null)
     handleNavigate('composer', '#new-blog')
     setTimeout(() => {
@@ -554,6 +558,10 @@ export function App() {
             <BriefForm
               topic={topic}
               onTopicChange={setTopic}
+              overview={overview}
+              onOverviewChange={setOverview}
+              sourceFile={sourceFile}
+              onSourceFileChange={setSourceFile}
               tone={tone}
               onToneChange={setTone}
               language={language}

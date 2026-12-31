@@ -1,6 +1,8 @@
+import { useRef, useState } from 'react'
 import {
   AlertCircle,
   ArrowRight,
+  FileText,
   Globe,
   Image as ImageIcon,
   Layers,
@@ -8,11 +10,16 @@ import {
   PenLine,
   Square,
   Sparkles,
+  Upload,
+  X,
 } from 'lucide-react'
-import { cn } from '../lib/utils'
+import { API_BASE_URL, cn, computeReadStats } from '../lib/utils'
 import { Button } from './ui/Button'
 import { Card, CardContent } from './ui/Card'
 import { Switch } from './ui/Switch'
+
+const MAX_OVERVIEW_WORDS = 5000
+const ACCEPTED_FILE_TYPES = '.txt,.md,.pdf,.docx'
 
 const TONE_OPTIONS = [
   { value: 'Professional', desc: 'Clear & authoritative' },
@@ -82,6 +89,10 @@ const PROMPT_SUGGESTIONS = [
 export function BriefForm({
   topic,
   onTopicChange,
+  overview = '',
+  onOverviewChange,
+  sourceFile = null,
+  onSourceFileChange,
   tone,
   onToneChange,
   language,
@@ -100,9 +111,68 @@ export function BriefForm({
   onSubmit,
   onStop,
 }) {
+  const [isExtractingFile, setIsExtractingFile] = useState(false)
+  const [fileError, setFileError] = useState('')
+  const fileInputRef = useRef(null)
+
   const trimmedLen = topic.trim().length
   const isOverLimit = topic.length > 200
   const isTooShort = trimmedLen > 0 && trimmedLen < 3
+  const overviewWords = computeReadStats(overview).words
+  const isOverviewOverLimit = overviewWords > MAX_OVERVIEW_WORDS
+
+  async function handleFileSelect(event) {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    setFileError('')
+    setIsExtractingFile(true)
+
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+
+      const response = await fetch(`${API_BASE_URL}/api/blogs/extract-text`, {
+        method: 'POST',
+        body: formData,
+      })
+
+      if (!response.ok) {
+        let message = 'Could not extract text from the uploaded file.'
+        try {
+          const errData = await response.json()
+          if (errData?.detail) message = errData.detail
+        } catch {
+          // Ignore JSON parse failure
+        }
+        throw new Error(message)
+      }
+
+      const data = await response.json()
+      onSourceFileChange?.({
+        filename: data.filename || file.name,
+        text: data.text || '',
+        wordCount: data.wordCount || 0,
+        truncated: Boolean(data.truncated),
+      })
+    } catch (error) {
+      setFileError(error.message || 'Failed to read uploaded file.')
+      onSourceFileChange?.(null)
+    } finally {
+      setIsExtractingFile(false)
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ''
+      }
+    }
+  }
+
+  function handleRemoveFile() {
+    setFileError('')
+    onSourceFileChange?.(null)
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+  }
 
   return (
     <Card id="new-blog" className="overflow-hidden">
@@ -188,6 +258,142 @@ export function BriefForm({
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* Optional Overview / Unstructured Notes */}
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="blog-overview"
+                className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-foreground"
+              >
+                <span>Overview or unstructured notes</span>
+                <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[9.5px] font-medium lowercase tracking-normal text-muted-foreground">
+                  optional
+                </span>
+              </label>
+              <span
+                className={cn(
+                  'font-mono text-[11px] tabular-nums',
+                  isOverviewOverLimit
+                    ? 'font-semibold text-destructive'
+                    : 'text-muted-foreground'
+                )}
+              >
+                {overviewWords.toLocaleString()} / {MAX_OVERVIEW_WORDS.toLocaleString()} words
+              </span>
+            </div>
+
+            <textarea
+              id="blog-overview"
+              value={overview}
+              onChange={(e) => onOverviewChange?.(e.target.value)}
+              placeholder="Paste a rough draft, bullet points, brain dump, or overview paragraph (up to 5,000 words) to shape the generated article..."
+              rows={5}
+              aria-describedby="blog-overview-hint"
+              aria-invalid={isOverviewOverLimit ? 'true' : undefined}
+              className={cn(
+                'w-full resize-y rounded-xl border bg-background px-4 py-3 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground/70 transition-colors focus:outline-none focus:ring-2 focus:ring-brand/25',
+                isOverviewOverLimit
+                  ? 'border-destructive focus:border-destructive'
+                  : 'border-input focus:border-brand'
+              )}
+            />
+
+            <p id="blog-overview-hint" className="text-[11.5px] text-muted-foreground">
+              {isOverviewOverLimit
+                ? `Please keep your overview within ${MAX_OVERVIEW_WORDS.toLocaleString()} words.`
+                : 'Leave blank to generate purely from the title, or drop messy thoughts here for AI to structure.'}
+            </p>
+          </div>
+
+          {/* Optional Reference File Upload (.txt, .md, .pdf, .docx) */}
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="blog-source-file"
+                className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-foreground"
+              >
+                <span>Reference document</span>
+                <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[9.5px] font-medium lowercase tracking-normal text-muted-foreground">
+                  optional
+                </span>
+              </label>
+              <span className="font-mono text-[10.5px] text-muted-foreground">
+                .txt · .md · .pdf · .docx (max 10 MB)
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-border bg-muted/25 px-4 py-3">
+              <input
+                ref={fileInputRef}
+                id="blog-source-file"
+                type="file"
+                accept={ACCEPTED_FILE_TYPES}
+                onChange={handleFileSelect}
+                disabled={isExtractingFile || isLoading}
+                className="sr-only"
+              />
+
+              <label
+                htmlFor="blog-source-file"
+                className={cn(
+                  'inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground shadow-xs transition-colors hover:border-brand/50 hover:bg-brand-soft/40',
+                  (isExtractingFile || isLoading) && 'pointer-events-none opacity-60'
+                )}
+              >
+                {isExtractingFile ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-brand" aria-hidden="true" />
+                    <span>Reading file...</span>
+                  </>
+                ) : (
+                  <>
+                    <Upload className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                    <span>{sourceFile ? 'Replace file' : 'Upload file'}</span>
+                  </>
+                )}
+              </label>
+
+              {sourceFile ? (
+                <div className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-1.5">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <FileText className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold text-foreground">
+                        {sourceFile.filename}
+                      </p>
+                      <p className="font-mono text-[10px] text-muted-foreground">
+                        {sourceFile.wordCount.toLocaleString()} words extracted
+                        {sourceFile.truncated ? ' (truncated)' : ''}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleRemoveFile}
+                    aria-label="Remove uploaded file"
+                    className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              ) : (
+                <span className="text-xs text-muted-foreground">
+                  Attach notes, an outline, or a draft to include as context.
+                </span>
+              )}
+            </div>
+
+            {fileError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+              >
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{fileError}</span>
+              </div>
+            )}
           </div>
 
           {/* Tone & Length segmented controls */}
@@ -387,7 +593,7 @@ export function BriefForm({
                 type="submit"
                 size="lg"
                 variant="primary"
-                disabled={isLoading || isOverLimit}
+                disabled={isLoading || isOverLimit || isOverviewOverLimit || isExtractingFile}
                 className="flex-1"
               >
                 {isLoading ? (
