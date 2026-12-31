@@ -7,10 +7,6 @@ services:
     env_file:
       - path: ./backend/.env
         required: false
-    environment:
-      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
-      - CLOUDFLARE_ACCOUNT_ID=${CLOUDFLARE_ACCOUNT_ID:-}
-      - CLOUDFLARE_API_TOKEN=${CLOUDFLARE_API_TOKEN:-}
     volumes:
       - generated_images:/app/app/static/generated_images
     restart: unless-stopped
